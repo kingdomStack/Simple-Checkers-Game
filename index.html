@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Checkers</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 25px;
+            max-width: 550px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            background: #f8f9fa;
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+
+        .player-turn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .turn-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+
+        .turn-indicator.dark {
+            background: #222;
+            border: 2px solid #000;
+        }
+
+        .turn-indicator.light {
+            background: white;
+            border: 2px solid #ddd;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            color: #555;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active {
+            border-color: #4CAF50;
+            background: #4CAF50;
+            color: white;
+        }
+
+        .mode-btn:hover:not(.active) {
+            border-color: #4CAF50;
+        }
+
+        .status {
+            background: #fff3cd;
+            color: #856404;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 15px;
+            border: 1px solid #ffeaa7;
+        }
+
+        .board-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 50px);
+            grid-template-rows: repeat(8, 50px);
+            border: 3px solid #333;
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        @media (max-width: 500px) {
+            .board {
+                grid-template-columns: repeat(8, 40px);
+                grid-template-rows: repeat(8, 40px);
+            }
+        }
+
+        .square {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .light {
+            background-color: #f0d9b5;
+        }
+
+        .dark {
+            background-color: #b58863;
+        }
+
+        .piece {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.2s;
+            z-index: 2;
+        }
+
+        @media (max-width: 500px) {
+            .piece {
+                width: 32px;
+                height: 32px;
+            }
+        }
+
+        .piece:hover {
+            transform: scale(1.1);
+        }
+
+        .piece.dark-piece {
+            background: radial-gradient(circle at 30% 30%, #444, #000);
+            border: 2px solid #222;
+            box-shadow: inset 0 0 8px rgba(255,255,255,0.2);
+        }
+
+        .piece.light-piece {
+            background: radial-gradient(circle at 30% 30%, #fff, #e0e0e0);
+            border: 2px solid #ccc;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.1);
+        }
+
+        .piece.selected {
+            box-shadow: 0 0 0 3px #4CAF50, 0 0 10px rgba(76, 175, 80, 0.5);
+        }
+
+        .piece.king::after {
+            content: "★";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: gold;
+            font-size: 16px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .valid-move {
+            position: relative;
+        }
+
+        .valid-move::after {
+            content: "";
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #4CAF50;
+            border-radius: 50%;
+            opacity: 0.6;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .new-game-btn {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .new-game-btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .undo-btn {
+            background: #2196F3;
+            color: white;
+        }
+
+        .undo-btn:hover {
+            background: #0b7dda;
+            transform: translateY(-2px);
+        }
+
+        .reset-btn {
+            background: #f44336;
+            color: white;
+        }
+
+        .reset-btn:hover {
+            background: #d32f2f;
+            transform: translateY(-2px);
+        }
+
+        .score {
+            display: flex;
+            justify-content: space-around;
+            margin: 15px 0;
+        }
+
+        .score-item {
+            text-align: center;
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            min-width: 100px;
+        }
+
+        .score-item.active {
+            background: #e8f5e9;
+            border: 2px solid #4CAF50;
+        }
+
+        .score-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .rules-note {
+            font-size: 12px;
+            color: #777;
+            text-align: center;
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>CHECKERS</h1>
+            <div class="subtitle">Human pieces at the bottom</div>
+        </div>
+
+        <div class="game-info">
+            <div class="player-turn">
+                <div class="turn-indicator dark"></div>
+                <span id="turnText">Dark's Turn</span>
+            </div>
+            <div class="score-display">
+                <span id="darkScore">12</span> - <span id="lightScore">12</span>
+            </div>
+        </div>
+
+        <div class="mode-selector">
+            <button class="mode-btn active" id="humanMode">vs Human</button>
+            <button class="mode-btn" id="robotMode">vs Robot</button>
+        </div>
+
+        <div class="status" id="status">
+            Dark player starts. Click your piece to move.
+        </div>
+
+        <div class="board-container">
+            <div class="board" id="board">
+                <!-- Board will be generated by JavaScript -->
+            </div>
+        </div>
+
+        <div class="score">
+            <div class="score-item active" id="darkScoreCard">
+                <div class="score-label">YOU</div>
+                <div class="score-value" id="darkCount">12</div>
+            </div>
+            <div class="score-item" id="lightScoreCard">
+                <div class="score-label" id="opponentLabel">OPPONENT</div>
+                <div class="score-value" id="lightCount">12</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="new-game-btn" id="newGameBtn">New Game</button>
+            <button class="undo-btn" id="undoBtn">Undo</button>
+            <button class="reset-btn" id="resetBtn">Reset</button>
+        </div>
+
+        <div class="rules-note">
+            Dark pieces (YOU) move up. Light pieces move down. Capture is mandatory.
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        let board = [];
+        let currentPlayer = 1; // 1 = Dark (Human at bottom), 2 = Light (Robot/AI at top)
+        let selectedPiece = null;
+        let validMoves = [];
+        let gameHistory = [];
+        let gameActive = true;
+        let darkPieces = 12;
+        let lightPieces = 12;
+        let gameMode = 'human'; // 'human' or 'robot'
+        let robotDifficulty = 'medium';
+
+        // Initialize game
+        function initGame() {
+            console.log("Initializing game...");
+            createBoard();
+            setupPieces();
+            renderBoard();
+            updateUI();
+        }
+
+        // Create the board (8x8 grid)
+        function createBoard() {
+            const boardElement = document.getElementById('board');
+            boardElement.innerHTML = '';
+            
+            board = [];
+            for (let row = 0; row < 8; row++) {
+                board[row] = [];
+                for (let col = 0; col < 8; col++) {
+                    const square = document.createElement('div');
+                    square.className = `square ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+                    square.dataset.row = row;
+                    square.dataset.col = col;
+                    
+                    square.addEventListener('click', () => handleSquareClick(row, col));
+                    
+                    boardElement.appendChild(square);
+                    board[row][col] = null;
+                }
+            }
+        }
+
+        // Set up pieces with human (dark) at bottom
+        function setupPieces() {
+            console.log("Setting up pieces - Human (Dark) at bottom");
+            
+            // Clear board
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    board[row][col] = null;
+                }
+            }
+            
+            // Light pieces (top) - OPPONENT
+            for (let row = 0; row < 3; row++) {
+                for (let col = 0; col < 8; col++) {
+                    if ((row + col) % 2 === 1) {
+                        board[row][col] = {
+                            player: 2, // Light - opponent
+                            isKing: false
+                        };
+                    }
+                }
+            }
+            
+            // Dark pieces (bottom) - HUMAN PLAYER
+            for (let row = 5; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    if ((row + col) % 2 === 1) {
+                        board[row][col] = {
+                            player: 1, // Dark - human
+                            isKing: false
+                        };
+                    }
+                }
+            }
+            
+            // Reset counters
+            darkPieces = 12;
+            lightPieces = 12;
+            
+            saveGameState();
+        }
+
+        // Render board with pieces
+        function renderBoard() {
+            const squares = document.querySelectorAll('.square');
+            
+            squares.forEach(square => {
+                // Remove existing piece
+                const existingPiece = square.querySelector('.piece');
+                if (existingPiece) {
+                    square.removeChild(existingPiece);
+                }
+                
+                const row = parseInt(square.dataset.row);
+                const col = parseInt(square.dataset.col);
+                const piece = board[row][col];
+                
+                // Clear valid move indicator
+                square.classList.remove('valid-move');
+                
+                if (piece) {
+                    const pieceElement = document.createElement('div');
+                    pieceElement.className = `piece ${piece.player === 1 ? 'dark-piece' : 'light-piece'}`;
+                    if (piece.isKing) {
+                        pieceElement.classList.add('king');
+                    }
+                    
+                    pieceElement.dataset.row = row;
+                    pieceElement.dataset.col = col;
+                    
+                    pieceElement.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        handlePieceClick(row, col);
+                    });
+                    
+                    if (selectedPiece && selectedPiece.row === row && selectedPiece.col === col) {
+                        pieceElement.classList.add('selected');
+                    }
+                    
+                    square.appendChild(pieceElement);
+                }
+            });
+            
+            // Highlight valid moves
+            validMoves.forEach(move => {
+                const square = document.querySelector(`.square[data-row="${move.row}"][data-col="${move.col}"]`);
+                if (square) {
+                    square.classList.add('valid-move');
+                }
+            });
+        }
+
+        // Handle piece click
+        function handlePieceClick(row, col) {
+            if (!gameActive || (gameMode === 'robot' && currentPlayer === 2)) return;
+            
+            const piece = board[row][col];
+            if (!piece || piece.player !== currentPlayer) return;
+            
+            // Check for mandatory captures
+            const allMoves = getAllMovesForPlayer(currentPlayer);
+            const captureMoves = allMoves.filter(move => move.captured);
+            
+            // If there are capture moves, only allow selecting pieces that can capture
+            if (captureMoves.length > 0) {
+                const thisPieceCanCapture = captureMoves.some(move => 
+                    move.from.row === row && move.from.col === col);
+                if (!thisPieceCanCapture) {
+                    document.getElementById('status').textContent = "Must capture if possible!";
+                    return;
+                }
+            }
+            
+            selectedPiece = { row, col };
+            validMoves = calculateValidMoves(row, col);
+            
+            document.getElementById('status').textContent = 
+                `Selected piece. ${validMoves.length} moves available.`;
+            
+            renderBoard();
+        }
+
+        // Handle square click for moving
+        function handleSquareClick(row, col) {
+            if (!gameActive || !selectedPiece || (gameMode === 'robot' && currentPlayer === 2)) return;
+            
+            const move = validMoves.find(m => m.row === row && m.col === col);
+            if (move) {
+                makeMove(selectedPiece.row, selectedPiece.col, row, col, move.captured);
+                
+                // Check for additional jumps
+                if (move.captured) {
+                    const additionalJumps = calculateValidMoves(row, col).filter(m => m.captured);
+                    if (additionalJumps.length > 0) {
+                        // Continue jumping with same piece
+                        selectedPiece = { row, col };
+                        validMoves = additionalJumps;
+                        document.getElementById('status').textContent = "Continue jumping!";
+                        renderBoard();
+                        return;
+                    }
+                }
+                
+                // Switch turns
+                currentPlayer = currentPlayer === 1 ? 2 : 1;
+                selectedPiece = null;
+                validMoves = [];
+                
+                checkWinCondition();
+                updateUI();
+                
+                // Robot move if applicable
+                if (gameActive && gameMode === 'robot' && currentPlayer === 2) {
+                    setTimeout(() => robotMove(), 600);
+                }
+            }
+        }
+
+        // Calculate valid moves for a piece
+        function calculateValidMoves(row, col) {
+            const piece = board[row][col];
+            if (!piece) return [];
+            
+            const moves = [];
+            const directions = piece.isKing ? 
+                [[-1, -1], [-1, 1], [1, -1], [1, 1]] : 
+                (piece.player === 1 ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]);
+            
+            // Check capture moves first (mandatory)
+            for (const [dr, dc] of directions) {
+                const jumpRow = row + dr * 2;
+                const jumpCol = col + dc * 2;
+                const midRow = row + dr;
+                const midCol = col + dc;
+                
+                if (isValidPosition(jumpRow, jumpCol) && !board[jumpRow][jumpCol]) {
+                    const midPiece = board[midRow][midCol];
+                    if (midPiece && midPiece.player !== piece.player) {
+                        moves.push({ 
+                            row: jumpRow, 
+                            col: jumpCol, 
+                            captured: { row: midRow, col: midCol } 
+                        });
+                    }
+                }
+            }
+            
+            // Only allow regular moves if no captures available
+            if (moves.length === 0) {
+                for (const [dr, dc] of directions) {
+                    const newRow = row + dr;
+                    const newCol = col + dc;
+                    
+                    if (isValidPosition(newRow, newCol) && !board[newRow][newCol]) {
+                        moves.push({ row: newRow, col: newCol, captured: null });
+                    }
+                }
+            }
+            
+            return moves;
+        }
+
+        // Get all moves for a player
+        function getAllMovesForPlayer(player) {
+            const allMoves = [];
+            
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const piece = board[row][col];
+                    if (piece && piece.player === player) {
+                        const moves = calculateValidMoves(row, col);
+                        moves.forEach(move => {
+                            allMoves.push({
+                                from: { row, col },
+                                to: { row: move.row, col: move.col },
+                                captured: move.captured
+                            });
+                        });
+                    }
+                }
+            }
+            
+            return allMoves;
+        }
+
+        // Make a move
+        function makeMove(fromRow, fromCol, toRow, toCol, captured) {
+            saveGameState();
+            
+            const piece = board[fromRow][fromCol];
+            board[fromRow][fromCol] = null;
+            board[toRow][toCol] = piece;
+            
+            // Capture piece if needed
+            if (captured) {
+                const capturedPiece = board[captured.row][captured.col];
+                board[captured.row][captured.col] = null;
+                
+                if (capturedPiece.player === 1) {
+                    darkPieces--;
+                } else {
+                    lightPieces--;
+                }
+            }
+            
+            // King promotion
+            if (!piece.isKing) {
+                if (piece.player === 1 && toRow === 0) {
+                    piece.isKing = true;
+                } else if (piece.player === 2 && toRow === 7) {
+                    piece.isKing = true;
+                }
+            }
+            
+            renderBoard();
+        }
+
+        // Robot AI move
+        function robotMove() {
+            if (!gameActive || currentPlayer !== 2) return;
+            
+            document.getElementById('status').textContent = "Robot thinking...";
+            
+            setTimeout(() => {
+                const allMoves = getAllMovesForPlayer(2);
+                if (allMoves.length === 0) {
+                    // No moves available
+                    currentPlayer = 1;
+                    updateUI();
+                    return;
+                }
+                
+                // Filter capture moves (mandatory)
+                const captureMoves = allMoves.filter(move => move.captured);
+                const movesToUse = captureMoves.length > 0 ? captureMoves : allMoves;
+                
+                // Choose move based on difficulty
+                let chosenMove;
+                if (robotDifficulty === 'easy') {
+                    chosenMove = movesToUse[Math.floor(Math.random() * movesToUse.length)];
+                } else {
+                    // Simple evaluation for medium/hard
+                    chosenMove = movesToUse.reduce((best, move) => {
+                        const bestScore = evaluateMove(best);
+                        const currentScore = evaluateMove(move);
+                        return currentScore > bestScore ? move : best;
+                    }, movesToUse[0]);
+                }
+                
+                // Execute robot move
+                selectedPiece = { row: chosenMove.from.row, col: chosenMove.from.col };
+                makeMove(chosenMove.from.row, chosenMove.from.col, 
+                        chosenMove.to.row, chosenMove.to.col, chosenMove.captured);
+                
+                // Check for additional jumps
+                if (chosenMove.captured) {
+                    const additionalJumps = calculateValidMoves(chosenMove.to.row, chosenMove.to.col)
+                        .filter(m => m.captured);
+                    if (additionalJumps.length > 0) {
+                        // Robot continues jumping
+                        setTimeout(() => {
+                            const bestJump = additionalJumps.reduce((best, move) => {
+                                return evaluateMove({from: chosenMove.to, to: {row: move.row, col: move.col}}) > 
+                                       evaluateMove({from: chosenMove.to, to: {row: best.row, col: best.col}}) ? move : best;
+                            }, additionalJumps[0]);
+                            
+                            makeMove(chosenMove.to.row, chosenMove.to.col, 
+                                    bestJump.row, bestJump.col, bestJump.captured);
+                            
+                            setTimeout(() => {
+                                currentPlayer = 1;
+                                selectedPiece = null;
+                                checkWinCondition();
+                                updateUI();
+                            }, 400);
+                        }, 400);
+                        return;
+                    }
+                }
+                
+                currentPlayer = 1;
+                selectedPiece = null;
+                checkWinCondition();
+                updateUI();
+                
+            }, 800);
+        }
+
+        // Evaluate move for robot AI
+        function evaluateMove(move) {
+            let score = 0;
+            const piece = board[move.from.row][move.from.col];
+            
+            if (move.captured) score += 10;
+            
+            if (!piece.isKing) {
+                if (piece.player === 2) {
+                    // Light pieces move down (toward row 7)
+                    score += move.to.row * 2;
+                    if (move.to.row === 7) score += 15; // King promotion bonus
+                } else {
+                    // Dark pieces move up (toward row 0)
+                    score += (7 - move.to.row) * 2;
+                    if (move.to.row === 0) score += 15; // King promotion bonus
+                }
+            }
+            
+            // Avoid edges
+            if (move.to.col === 0 || move.to.col === 7) score -= 2;
+            
+            // Center control
+            const centerDist = Math.abs(move.to.col - 3.5);
+            score += (3.5 - centerDist);
+            
+            return score;
+        }
+
+        // Check win condition
+        function checkWinCondition() {
+            // Count pieces
+            let darkCount = 0;
+            let lightCount = 0;
+            
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const piece = board[row][col];
+                    if (piece) {
+                        if (piece.player === 1) darkCount++;
+                        else lightCount++;
+                    }
+                }
+            }
+            
+            darkPieces = darkCount;
+            lightPieces = lightCount;
+            
+            if (darkPieces === 0) {
+                gameActive = false;
+                const winner = gameMode === 'robot' ? "Robot wins!" : "Light player wins!";
+                document.getElementById('status').textContent = winner;
+                return true;
+            }
+            
+            if (lightPieces === 0) {
+                gameActive = false;
+                const winner = gameMode === 'robot' ? "You win!" : "Dark player wins!";
+                document.getElementById('status').textContent = winner;
+                return true;
+            }
+            
+            // Check for no moves
+            const currentMoves = getAllMovesForPlayer(currentPlayer);
+            if (currentMoves.length === 0) {
+                gameActive = false;
+                const winner = currentPlayer === 1 ? 
+                    (gameMode === 'robot' ? "Robot wins!" : "Light player wins!") :
+                    (gameMode === 'robot' ? "You win!" : "Dark player wins!");
+                document.getElementById('status').textContent = `${winner} (No moves available)`;
+                return true;
+            }
+            
+            return false;
+        }
+
+        // Update UI elements
+        function updateUI() {
+            // Update scores
+            document.getElementById('darkScore').textContent = darkPieces;
+            document.getElementById('lightScore').textContent = lightPieces;
+            document.getElementById('darkCount').textContent = darkPieces;
+            document.getElementById('lightCount').textContent = lightPieces;
+            
+            // Update turn indicator
+            const turnIndicator = document.querySelector('.turn-indicator');
+            if (currentPlayer === 1) {
+                turnIndicator.className = 'turn-indicator dark';
+                document.getElementById('turnText').textContent = "Your Turn";
+            } else {
+                turnIndicator.className = 'turn-indicator light';
+                document.getElementById('turnText').textContent = gameMode === 'robot' ? "Robot's Turn" : "Opponent's Turn";
+            }
+            
+            // Update score card highlights
+            document.getElementById('darkScoreCard').classList.toggle('active', currentPlayer === 1);
+            document.getElementById('lightScoreCard').classList.toggle('active', currentPlayer === 2);
+            
+            // Update opponent label
+            document.getElementById('opponentLabel').textContent = 
+                gameMode === 'robot' ? 'ROBOT' : 'OPPONENT';
+            
+            // Update robot info
+            const robotInfo = document.querySelector('.rules-note');
+            if (gameMode === 'robot') {
+                robotInfo.textContent = "Dark pieces (YOU) move up toward top. Robot moves down. Capture is mandatory.";
+            } else {
+                robotInfo.textContent = "Dark pieces move up. Light pieces move down. Capture is mandatory.";
+            }
+        }
+
+        // Save game state
+        function saveGameState() {
+            const boardCopy = [];
+            for (let row = 0; row < 8; row++) {
+                boardCopy[row] = [];
+                for (let col = 0; col < 8; col++) {
+                    if (board[row][col]) {
+                        boardCopy[row][col] = {...board[row][col]};
+                    } else {
+                        boardCopy[row][col] = null;
+                    }
+                }
+            }
+            
+            gameHistory.push({
+                board: boardCopy,
+                currentPlayer: currentPlayer,
+                darkPieces: darkPieces,
+                lightPieces: lightPieces
+            });
+            
+            if (gameHistory.length > 20) gameHistory.shift();
+        }
+
+        // Undo move
+        function undoMove() {
+            if (gameHistory.length < 2) return;
+            
+            gameHistory.pop();
+            const prevState = gameHistory.pop();
+            
+            board = prevState.board;
+            currentPlayer = prevState.currentPlayer;
+            darkPieces = prevState.darkPieces;
+            lightPieces = prevState.lightPieces;
+            selectedPiece = null;
+            validMoves = [];
+            gameActive = true;
+            
+            renderBoard();
+            updateUI();
+            document.getElementById('status').textContent = "Move undone.";
+        }
+
+        // Reset game
+        function resetGame() {
+            board = [];
+            currentPlayer = 1;
+            selectedPiece = null;
+            validMoves = [];
+            gameHistory = [];
+            gameActive = true;
+            
+            initGame();
+            document.getElementById('status').textContent = "New game started. Your turn!";
+        }
+
+        // Switch game mode
+        function switchGameMode(mode) {
+            gameMode = mode;
+            
+            document.getElementById('humanMode').classList.toggle('active', mode === 'human');
+            document.getElementById('robotMode').classList.toggle('active', mode === 'robot');
+            
+            resetGame();
+        }
+
+        // Check if position is valid
+        function isValidPosition(row, col) {
+            return row >= 0 && row < 8 && col >= 0 && col < 8;
+        }
+
+        // Initialize game
+        document.addEventListener('DOMContentLoaded', () => {
+            initGame();
+            
+            // Event listeners
+            document.getElementById('humanMode').addEventListener('click', () => switchGameMode('human'));
+            document.getElementById('robotMode').addEventListener('click', () => switchGameMode('robot'));
+            document.getElementById('newGameBtn').addEventListener('click', resetGame);
+            document.getElementById('undoBtn').addEventListener('click', undoMove);
+            document.getElementById('resetBtn').addEventListener('click', resetGame);
+        });
+    </script>
+</body>
+</html>
